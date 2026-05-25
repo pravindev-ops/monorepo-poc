@@ -34,7 +34,7 @@ spec:
           containerPort: 8080
         env:
           - name: BUSINESS_ALERTS_SLACK_WEBHOOK_URL
-            value: "https://hooks.slack.com/services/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"
+            value: "https://hooks.slack.com/services/T04/B09C/LavCnwIm"
           - name: ENVIRONMENT
             value: "development"
           - name: AZURE-USERNAME
