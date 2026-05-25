@@ -15,6 +15,26 @@ env:
   PROD_GAR_REGION: ${{ secrets.PROD_GAR_REGION }}
   
 jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+
+  deploy-backend:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend == 'true'
+  
   build-and-push:
     runs-on: ubuntu-latest
     
