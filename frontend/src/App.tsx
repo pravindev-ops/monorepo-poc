@@ -16,10 +16,27 @@ function App() {
           <img src={viteLogo} className="vite" alt="Vite logo" />
         </div>
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+<h1>GitHub Actions Monorepo PoC</h1>
+
+<p>
+  Frontend CI/CD validation using React + TypeScript + Vite
+</p>
+
+<p>
+  Backend deployment pipeline using Docker and Cloud Run
+</p>
+
+<p>
+  Branch Strategy:
+</p>
+
+<ul>
+  <li>main → production</li>
+  <li>develop → integration</li>
+  <li>feature/* → feature development</li>
+  <li>epic/* → multi-PR features</li>
+  <li>hotfix/* → production fixes</li>
+</ul>
         </div>
         <button
           type="button"
