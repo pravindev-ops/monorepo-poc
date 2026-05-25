@@ -1,5 +1,4 @@
 name: PR Validation
-
 on:
   pull_request:
     branches:
@@ -8,7 +7,6 @@ on:
       - 'epic/**'
 
 jobs:
-
   detect-changes:
     runs-on: ubuntu-latest
 
@@ -18,14 +16,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
       - id: filter
         uses: dorny/paths-filter@v3
         with:
           filters: |
             frontend:
               - 'frontend/**'
-
             backend:
               - 'backend/**'
 
@@ -55,7 +51,7 @@ jobs:
     if: needs.detect-changes.outputs.backend == 'true'
 
     runs-on: ubuntu-latest
-
+    
     defaults:
       run:
         working-directory: backend
