@@ -1,0 +1,78 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: sampleapp-backend
+  labels:
+    run.googleapis.com/satisfiesPzs: 'true'
+    cloud.googleapis.com/location: asia-south1
+  annotations:
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+    run.googleapis.com/invoker-iam-disabled: 'true'
+spec:
+  template:
+    metadata:
+      labels:
+        commit-sha: DYNAMICALLY_REPLACED_BY_CI
+        run.googleapis.com/startupProbeType: Default
+      annotations:
+        autoscaling.knative.dev/maxScale: '1'
+        autoscaling.knative.dev/minScale: '1'
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/network-interfaces: '[{"network":"poc-db-vpc","subnetwork":"poc-mongo-redis-sn"}]'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+        run.googleapis.com/cpu-throttling: 'false'
+        run.googleapis.com/startup-cpu-boost: 'true'
+    spec:
+      containerConcurrency: 160
+      timeoutSeconds: 300
+      serviceAccountName: 1075858964756-compute@developer.gserviceaccount.com
+      containers:
+      - name: sampleapp-backend
+        image: 'asia-south1-docker.pkg.dev/gke-arena/preveen-repo/sampleapp-backend:latest'
+        ports:
+        - name: http1
+          containerPort: 8080
+        env:
+          - name: BUSINESS_ALERTS_SLACK_WEBHOOK_URL
+            value: "https://hooks.slack.com/services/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"
+          - name: ENVIRONMENT
+            value: "development"
+          - name: AZURE-USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: azure-username
+                key: latest
+          - name: API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: api_key
+                key: latest
+        resources:
+          limits:
+            cpu: 2000m
+            memory: 4Gi
+        startupProbe:
+          timeoutSeconds: 240
+          periodSeconds: 240
+          failureThreshold: 1
+          tcpSocket:
+            port: 8080
+      # - name: newrelic-infra
+      #   image: 'newrelic/nri-ecs:1.12.16'
+      #   env:
+      #   - name: NRIA_IS_FORWARD_ONLY
+      #     value: "true"
+      #   - name: NRIA_PASSTHROUGH_ENVIRONMENT
+      #     value: "ECS_CONTAINER_METADATA_URI,ECS_CONTAINER_METADATA_URI_V4,FARGATE"
+      #   - name: NRIA_LICENSE_KEY
+      #     valueFrom:
+      #       secretKeyRef:
+      #         key: latest
+      #         name: newrelic_license_key
+      #   resources:
+      #     limits:
+      #       cpu: 1000m
+      #       memory: 512Mi
+  traffic:
+  - percent: 100
+    latestRevision: true

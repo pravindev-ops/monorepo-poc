@@ -1,0 +1,76 @@
+name: sample-app-backend (GCP CloudRun Deploy)
+on:
+  push:
+    branches: develop
+
+permissions:
+  id-token: write
+  contents: read
+    
+env:
+  PROD_GCP_PROJECT_ID: ${{ secrets.PROD_GCP_PROJECT_ID }}
+  PROD_GAR_REPOSITORY: ${{ secrets.PROD_GAR_REPOSITORY}}
+  PROD_GAR_REPOSITORY_URL: ${{ secrets.PROD_GAR_REPOSITORY_URL }}
+  IMAGE_NAME: sampleapp-backend
+  PROD_GAR_REGION: ${{ secrets.PROD_GAR_REGION }}
+  
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+      - name: Google Auth
+        id: auth
+        uses: 'google-github-actions/auth@v2'
+        with:
+          token_format: 'access_token'
+          workload_identity_provider: '${{ secrets.PROD_WIF_PROVIDER }}'
+          service_account: '${{ secrets.PROD_WIF_SERVICE_ACCOUNT }}'
+          
+      - name: Configure gcloud
+        run: |
+          gcloud config set project $PROD_GCP_PROJECT_ID
+          gcloud auth configure-docker $PROD_GAR_REPOSITORY_URL
+        
+      - name: Build, tag, and push the image to Google Artifact Registry
+        id: build-and-push
+        run: |
+          IMAGE_TAG="latest"
+          IMAGE_URI=$PROD_GAR_REPOSITORY/$IMAGE_NAME:$IMAGE_TAG
+          # Build a docker container and push it to GAR 
+          docker build -t $PROD_GAR_REPOSITORY/$IMAGE_NAME:$IMAGE_TAG ./backend
+          echo "Pushing image to Google Artifact Registry..."
+          docker push $PROD_GAR_REPOSITORY/$IMAGE_NAME:$IMAGE_TAG 
+
+  deploy:
+    name: Deploy to Cloud Run
+    # This job only runs if 'build-and-push' succeeds
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Authenticate to Google Cloud
+        uses: 'google-github-actions/auth@v2'
+        with:
+          workload_identity_provider: ${{ secrets.PROD_WIF_PROVIDER }}
+          service_account: ${{ secrets.PROD_WIF_SERVICE_ACCOUNT }}
+
+      - name: Prepare YAML with current commit SHA
+        run: |
+          echo "Updating YAML with commit SHA: ${{ github.sha }}"
+          # Use 'sed' to replace the placeholder label with the actual commit SHA.
+          sed -i 's|commit-sha: DYNAMICALLY_REPLACED_BY_CI|commit-sha: ${{ github.sha }}|g' .gcp/sampleapp-backend-config.yaml
+          
+      - name: Deploy new revision to Cloud Run
+        run: |
+          # This command deploys the exact image built in the previous job
+          gcloud run services replace .gcp/sampleapp-backend-config.yaml \
+          --project ${{ env.PROD_GCP_PROJECT_ID }} \
+          --region ${{ env.PROD_GAR_REGION }}
